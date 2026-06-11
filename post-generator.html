@@ -743,6 +743,8 @@
       if (typeof recalcTotals === 'function') recalcTotals();
 
       editingPostId = post.id;
+      editingPostType = post.type;
+      editingPostDate = post.date;
       document.getElementById('btn-publish').textContent = '📤 Update Post';
       setPublishStatus('', '');
       closeManagePosts();
@@ -787,6 +789,8 @@
   var closedCount = 0;
   var generatedHTML = '';
   var editingPostId = null;
+  var editingPostType = null;
+  var editingPostDate = null;
 
   // Set today's date
   var today = new Date();
@@ -1532,7 +1536,7 @@
   async function publishPost() {
     var payload = buildPostPayload();
     var publishKey = getPublishKey();
-    var isUpdate = Boolean(editingPostId);
+    var isUpdate = Boolean(editingPostId) && payload.type === editingPostType && payload.date === editingPostDate;
 
     var btn = document.getElementById('btn-publish');
     btn.disabled = true;
@@ -1568,6 +1572,8 @@
       setPublishStatus('success', (isUpdate ? 'Post updated.' : 'Post published.') +
         ' <a href="post.html?id=' + encodeURIComponent(id) + '" target="_blank">View post →</a>');
       editingPostId = id;
+      editingPostType = payload.type;
+      editingPostDate = payload.date;
       btn.textContent = '📤 Update Post';
     } catch (err) {
       setPublishStatus('error', "Couldn't publish — check your connection and try again.");
