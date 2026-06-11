@@ -389,7 +389,11 @@
         'Not financial advice. These are setups I\'m personally considering — not recommendations. ' +
         'Always do your own research. Trading options involves substantial risk of loss.</div>';
 
-      html += '<div class="post-nav"><a href="setups.html">← Back to All Setups</a></div>';
+      html += '<div class="post-nav"><a href="setups.html">← Back to All Setups</a>';
+      if (post.type === 'friday') {
+        html += '<a href="journal.html">View Full Trade Journal →</a>';
+      }
+      html += '</div>';
 
       var content = document.getElementById('post-content');
       content.innerHTML = html;

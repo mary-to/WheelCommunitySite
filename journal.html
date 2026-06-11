@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Trade Journal | PercentWins</title>
+  <meta name="description" content="Every closed trade from PercentWins' Friday updates — the full track record."/>
+  <link rel="stylesheet" href="styles.css"/>
+  <style>
+    .journal-body { max-width: 900px; margin: 0 auto; padding: 60px 24px 80px; }
+    .ticker { font-weight: 700; font-family: 'Inter', monospace; color: var(--purple-core); font-size: 0.95rem; }
+    .positions-table { width: 100%; border-collapse: collapse; margin: 32px 0; font-size: 0.88rem; border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm); }
+    .positions-table thead tr { background: #8B5E1A; color: #fff; }
+    .positions-table th { padding: 13px 16px; text-align: left; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+    .positions-table td { padding: 14px 16px; border-bottom: 1px solid var(--gray-border); }
+    .positions-table tbody tr:last-child td { border-bottom: none; }
+    .positions-table tbody tr:nth-child(even) { background: var(--gray-light); }
+    .pnl-win { color: #2D9B6F; font-weight: 700; }
+    .pnl-loss { color: #D95353; font-weight: 700; }
+    .pnl-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 0; border: 1px solid var(--gray-border); border-radius: 0 0 var(--radius-lg) var(--radius-lg); overflow: hidden; }
+    .pnl-summary-item { padding: 18px 16px; text-align: center; background: #FAFAFA; border-right: 1px solid var(--gray-border); }
+    .pnl-summary-item:last-child { border-right: none; }
+    .pnl-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+    .pnl-value { font-size: 1.3rem; font-weight: 700; color: var(--text-dark); }
+    .post-nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 60px; padding-top: 32px; border-top: 1px solid var(--gray-border); }
+    .post-nav a { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; font-weight: 600; color: var(--purple-mid); transition: color 0.2s; }
+    .post-nav a:hover { color: var(--purple-core); }
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+    @media (max-width: 640px) {
+      .positions-table { font-size: 0.78rem; }
+      .positions-table th, .positions-table td { padding: 9px 9px; }
+      .pnl-summary { grid-template-columns: repeat(2, 1fr); }
+      .pnl-summary-item:nth-child(2) { border-right: none; }
+      .pnl-summary-item:nth-child(3) { border-top: 1px solid var(--gray-border); }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="index.html" class="nav-logo">Percent<span>Wins</span></a>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="setups.html">Setups</a></li>
+        <li><a href="how-i-trade.html">How I Trade</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="index.html#subscribe" class="nav-cta">Get Free Setups</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <section class="page-hero">
+    <div class="container">
+      <span class="section-label" style="color:var(--gold-light);">The Track Record</span>
+      <h1>Trade Journal</h1>
+      <p>Every closed trade from PercentWins' Friday updates — full results, no cherry-picking.</p>
+    </div>
+  </section>
+
+  <article class="journal-body" id="journal-content"></article>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <div class="nav-logo">Percent<span>Wins</span></div>
+          <p>Weekly options income setups for traders who focus on percentage returns, not dollar amounts.</p>
+        </div>
+        <div class="footer-links">
+          <a href="index.html">Home</a>
+          <a href="setups.html">Setups</a>
+          <a href="how-i-trade.html">How I Trade</a>
+          <a href="about.html">About</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>© 2026 PercentWins. All rights reserved.</p>
+        <p>Nothing on this site is financial advice. Not a registered investment advisor. For educational purposes only. Trading options involves substantial risk of loss.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    var MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+    function esc(str) {
+      var div = document.createElement('div');
+      div.textContent = str == null ? '' : String(str);
+      return div.innerHTML;
+    }
+
+    function shortDate(dateStr) {
+      var parts = dateStr.split('-').map(Number);
+      var d = new Date(parts[0], parts[1] - 1, parts[2]);
+      return MONTHS_SHORT[d.getMonth()] + ' ' + d.getDate();
+    }
+
+    function renderJournal(closedTrades) {
+      var content = document.getElementById('journal-content');
+
+      if (!closedTrades || closedTrades.length === 0) {
+        content.innerHTML = '<div class="empty-state">' +
+          '<p style="font-size:1.1rem; margin-bottom:8px;">No closed trades yet.</p>' +
+          '<p>Check back after the next Friday update.</p></div>' +
+          '<div class="post-nav"><a href="setups.html">← Back to All Setups</a></div>';
+        return;
+      }
+
+      var totalPnL = 0, wins = 0, losses = 0;
+      var rows = closedTrades.map(function(t) {
+        var ticker = (t.ticker || '').toUpperCase();
+        var type = t.optionType || '';
+        var size = t.contracts || '1';
+        var isShares = type === 'Got Shares';
+        var sizeDisplay = isShares ? size + ' shares' : size + ' contract' + (size !== '1' ? 's' : '');
+        var col4 = isShares ? '—' : '$' + esc(t.closedPrice);
+
+        var pnl = parseFloat(t.pnl);
+        var pnlClass = t.outcome === 'win' ? 'pnl-win' : t.outcome === 'loss' ? 'pnl-loss' : '';
+        var pnlStr = '—';
+        if (!isNaN(pnl)) {
+          pnlStr = (pnl >= 0 ? '+$' : '-$') + Math.abs(pnl).toFixed(2);
+          totalPnL += pnl;
+          if (t.outcome === 'win') wins++; else if (t.outcome === 'loss') losses++;
+        }
+
+        return '<tr>' +
+          '<td>' + esc(shortDate(t.postDate)) + '</td>' +
+          '<td><span class="ticker">' + esc(ticker) + '</span></td>' +
+          '<td>' + esc(type) + '</td>' +
+          '<td>' + esc(sizeDisplay) + '</td>' +
+          '<td>$' + esc(t.strike) + '</td>' +
+          '<td>$' + esc(t.premiumCollected) + '</td>' +
+          '<td>' + col4 + '</td>' +
+          '<td class="' + pnlClass + '">' + pnlStr + '</td>' +
+          '</tr>';
+      }).join('');
+
+      var totalTrades = wins + losses;
+      var winRate = totalTrades > 0 ? Math.round(wins / totalTrades * 100) + '%' : '—';
+      var totalClass = totalPnL >= 0 ? 'pnl-win' : 'pnl-loss';
+      var totalStr = (totalPnL >= 0 ? '+$' : '-$') + Math.abs(totalPnL).toFixed(2);
+
+      content.innerHTML =
+        '<table class="positions-table"><thead><tr><th>Date</th><th>Ticker</th><th>Type</th><th>Size</th><th>Strike / Bought</th><th>Premium In / Sold</th><th>Closed At</th><th>P&amp;L</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+        '<div class="pnl-summary">' +
+        '<div class="pnl-summary-item"><div class="pnl-label">Total P&amp;L</div><div class="pnl-value ' + totalClass + '">' + totalStr + '</div></div>' +
+        '<div class="pnl-summary-item"><div class="pnl-label">Wins</div><div class="pnl-value pnl-win">' + wins + '</div></div>' +
+        '<div class="pnl-summary-item"><div class="pnl-label">Losses</div><div class="pnl-value pnl-loss">' + losses + '</div></div>' +
+        '<div class="pnl-summary-item"><div class="pnl-label">Win Rate</div><div class="pnl-value">' + winRate + '</div></div>' +
+        '</div>' +
+        '<div class="post-nav"><a href="setups.html">← Back to All Setups</a></div>';
+    }
+
+    async function loadJournal() {
+      try {
+        var res = await fetch('/api/journal');
+        var data = await res.json();
+        renderJournal(data.closedTrades || []);
+      } catch (err) {
+        renderJournal([]);
+      }
+    }
+
+    loadJournal();
+  </script>
+</body>
+</html>
