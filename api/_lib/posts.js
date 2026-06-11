@@ -25,17 +25,17 @@ export function colLetter(n) {
   return letters;
 }
 
-export const POSTS_COLUMNS = ['id', 'type', 'date', 'headline', 'marketContext', 'closingNote', 'createdAt', 'updatedAt'];
+export const POSTS_COLUMNS = Object.freeze(['id', 'type', 'date', 'headline', 'marketContext', 'closingNote', 'createdAt', 'updatedAt']);
 
-export const SETUPS_COLUMNS = [
+export const SETUPS_COLUMNS = Object.freeze([
   'id', 'postId', 'postDate', 'kind', 'ticker', 'price', 'optionType', 'strike', 'strike2',
   'expiration', 'contracts', 'premium', 'premiumPct', 'ivRank', 'currentValue', 'action', 'isPick', 'note'
-];
+]);
 
-export const CLOSED_TRADES_COLUMNS = [
+export const CLOSED_TRADES_COLUMNS = Object.freeze([
   'id', 'postId', 'postDate', 'ticker', 'optionType', 'contracts', 'strike',
   'premiumCollected', 'closedPrice', 'pnl', 'outcome'
-];
+]);
 
 export function postToRow(post) {
   return POSTS_COLUMNS.map(c => post[c] ?? '');
