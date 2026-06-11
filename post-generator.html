@@ -35,6 +35,52 @@
     .topbar-logo { color: #fff; font-size: 1.1rem; font-weight: 700; }
     .topbar-logo span { color: #F0C060; }
     .topbar-note { color: rgba(255,255,255,0.45); font-size: 0.78rem; }
+    .topbar-right { display: flex; align-items: center; gap: 16px; }
+    .btn-settings {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: var(--radius);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-settings:hover { background: rgba(255,255,255,0.2); }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(26,16,53,0.5);
+      align-items: center; justify-content: center;
+      z-index: 100;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 28px;
+      width: 360px;
+      max-width: calc(100vw - 32px);
+      box-shadow: 0 12px 40px rgba(26,16,53,0.25);
+    }
+    .modal h2 { font-size: 1.1rem; margin-bottom: 6px; color: var(--purple); }
+    .modal .modal-hint { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+    .btn-modal-cancel, .btn-modal-save {
+      padding: 9px 18px;
+      border-radius: var(--radius);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--white);
+      color: var(--text);
+    }
+    .btn-modal-save { background: var(--purple); border-color: var(--purple); color: #fff; }
+    .modal-saved-note { font-size: 0.8rem; color: var(--green); margin-top: 8px; display: none; }
 
     /* ── Layout ── */
     .layout {
@@ -285,7 +331,26 @@
 
 <div class="topbar">
   <div class="topbar-logo">Percent<span>Wins</span> <span style="color:rgba(255,255,255,0.3); font-weight:300; margin-left:8px;">Post Generator</span></div>
-  <div class="topbar-note">Internal tool — not public</div>
+  <div class="topbar-right">
+    <div class="topbar-note">Internal tool — not public</div>
+    <button class="btn-settings" onclick="openSettings()">⚙ Settings</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="settings-modal">
+  <div class="modal">
+    <h2>Settings</h2>
+    <p class="modal-hint">Your Publish Key is stored only in this browser (localStorage) and sent as the <code>X-Publish-Key</code> header when you publish, update, or delete a post.</p>
+    <div class="form-group">
+      <label>Publish Key</label>
+      <input type="password" id="settings-publish-key" placeholder="Paste your Publish Key"/>
+    </div>
+    <div class="modal-saved-note" id="settings-saved-note">✓ Saved</div>
+    <div class="modal-actions">
+      <button class="btn-modal-cancel" onclick="closeSettings()">Close</button>
+      <button class="btn-modal-save" onclick="savePublishKey()">Save</button>
+    </div>
+  </div>
 </div>
 
 <div class="layout">
@@ -416,6 +481,29 @@
 </div>
 
 <script>
+  // ── Settings / Publish Key ─────────────────────────────
+  var PUBLISH_KEY_STORAGE = 'percentwins-publish-key';
+
+  function getPublishKey() {
+    return localStorage.getItem(PUBLISH_KEY_STORAGE) || '';
+  }
+
+  function openSettings() {
+    document.getElementById('settings-publish-key').value = getPublishKey();
+    document.getElementById('settings-saved-note').style.display = 'none';
+    document.getElementById('settings-modal').classList.add('open');
+  }
+
+  function closeSettings() {
+    document.getElementById('settings-modal').classList.remove('open');
+  }
+
+  function savePublishKey() {
+    var key = document.getElementById('settings-publish-key').value.trim();
+    localStorage.setItem(PUBLISH_KEY_STORAGE, key);
+    document.getElementById('settings-saved-note').style.display = 'block';
+  }
+
   // ── State ──────────────────────────────────────────────
   var currentType = 'monday';
   var tickerCount = 0;
