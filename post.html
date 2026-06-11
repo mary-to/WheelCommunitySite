@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Loading… | PercentWins</title>
+  <meta name="description" content="Weekly options income setups from PercentWins."/>
+  <link rel="stylesheet" href="styles.css"/>
+  <style>
+    .post-header {
+      background: linear-gradient(135deg, var(--purple-deep) 0%, var(--purple-core) 100%);
+      padding: 60px 0 52px;
+    }
+    .post-header .breadcrumb { font-size: 0.8rem; color: rgba(255,255,255,0.45); margin-bottom: 16px; }
+    .post-header .breadcrumb a { color: rgba(255,255,255,0.55); transition: color 0.2s; }
+    .post-header .breadcrumb a:hover { color: #fff; }
+    .post-header h1 { color: #fff; font-size: clamp(1.6rem, 4vw, 2.4rem); margin-bottom: 16px; }
+    .post-header .post-info { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 100px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+    .badge-monday  { background: rgba(255,255,255,0.12); color: var(--gold-light); }
+    .badge-tuesday { background: rgba(255,255,255,0.12); color: #FFD97D; }
+    .badge-friday  { background: rgba(255,255,255,0.12); color: #7DFFC4; }
+    .post-date-text { color: rgba(255,255,255,0.5); font-size: 0.85rem; }
+    .post-body { max-width: 780px; margin: 0 auto; padding: 60px 24px 80px; }
+    .context-box { background: var(--purple-ghost); border-left: 4px solid var(--purple-mid); border-radius: 0 var(--radius) var(--radius) 0; padding: 20px 24px; margin-bottom: 40px; }
+    .context-box .label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--purple-mid); margin-bottom: 8px; }
+    .context-box p { margin: 0; font-size: 0.95rem; }
+    .watchlist-table { width: 100%; border-collapse: collapse; margin: 32px 0; font-size: 0.9rem; border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm); }
+    .watchlist-table thead tr { background: var(--purple-core); color: #fff; }
+    .watchlist-table th { padding: 13px 16px; text-align: left; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+    .watchlist-table td { padding: 14px 16px; border-bottom: 1px solid var(--gray-border); color: var(--text-body); vertical-align: top; }
+    .watchlist-table tbody tr:last-child td { border-bottom: none; }
+    .watchlist-table tbody tr:nth-child(even) { background: var(--gray-light); }
+    .watchlist-table tbody tr:hover { background: var(--purple-ghost); }
+    .ticker { font-weight: 700; font-family: 'Inter', monospace; color: var(--purple-core); font-size: 0.95rem; }
+    .premium-pct { font-weight: 700; color: #2D9B6F; }
+    .my-pick { display: inline-block; background: var(--gold); color: #fff; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
+    .setup-cards { display: flex; flex-direction: column; gap: 20px; margin: 36px 0; }
+    .setup-card { border: 1px solid var(--gray-border); border-radius: var(--radius-lg); overflow: hidden; }
+    .setup-card-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; background: var(--purple-ghost); border-bottom: 1px solid var(--gray-border); }
+    .setup-card-header .ticker-large { font-family: 'Playfair Display', serif; font-size: 1.3rem; font-weight: 700; color: var(--purple-core); }
+    .setup-card-header .price { font-size: 0.85rem; color: var(--text-muted); }
+    .setup-card-body { padding: 20px 24px; }
+    .setup-meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
+    .setup-meta-item label { display: block; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+    .setup-meta-item span { font-weight: 600; color: var(--text-dark); font-size: 0.95rem; }
+    .setup-meta-item .green { color: #2D9B6F; }
+    .setup-why { font-size: 0.88rem; color: var(--text-body); background: var(--gray-light); border-radius: var(--radius); padding: 14px 16px; line-height: 1.6; margin: 0; }
+    .setup-why strong { color: var(--text-dark); }
+    .positions-table { width: 100%; border-collapse: collapse; margin: 32px 0; font-size: 0.88rem; border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm); }
+    .positions-table thead tr { background: #1E6B4A; color: #fff; }
+    .positions-table th { padding: 13px 16px; text-align: left; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+    .positions-table td { padding: 14px 16px; border-bottom: 1px solid var(--gray-border); }
+    .positions-table tbody tr:last-child td { border-bottom: none; }
+    .positions-table tbody tr:nth-child(even) { background: var(--gray-light); }
+    .action-keep { color: #2D9B6F; font-weight: 700; }
+    .action-close { color: #D95353; font-weight: 700; }
+    .action-roll { color: var(--gold); font-weight: 700; }
+    .pnl-win { color: #2D9B6F; font-weight: 700; }
+    .pnl-loss { color: #D95353; font-weight: 700; }
+    .pnl-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 0; border: 1px solid var(--gray-border); border-radius: 0 0 var(--radius-lg) var(--radius-lg); overflow: hidden; }
+    .pnl-summary-item { padding: 18px 16px; text-align: center; background: #FAFAFA; border-right: 1px solid var(--gray-border); }
+    .pnl-summary-item:last-child { border-right: none; }
+    .pnl-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+    .pnl-value { font-size: 1.3rem; font-weight: 700; color: var(--text-dark); }
+    .post-nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 60px; padding-top: 32px; border-top: 1px solid var(--gray-border); }
+    .post-nav a { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; font-weight: 600; color: var(--purple-mid); transition: color 0.2s; }
+    .post-nav a:hover { color: var(--purple-core); }
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+    @media (max-width: 640px) {
+      .setup-meta { grid-template-columns: repeat(2, 1fr); }
+      .watchlist-table, .positions-table { font-size: 0.78rem; }
+      .watchlist-table th, .watchlist-table td,
+      .positions-table th, .positions-table td { padding: 9px 9px; }
+      .pnl-summary { grid-template-columns: repeat(2, 1fr); }
+      .pnl-summary-item:nth-child(2) { border-right: none; }
+      .pnl-summary-item:nth-child(3) { border-top: 1px solid var(--gray-border); }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="index.html" class="nav-logo">Percent<span>Wins</span></a>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="setups.html">Setups</a></li>
+        <li><a href="how-i-trade.html">How I Trade</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="index.html#subscribe" class="nav-cta">Get Free Setups</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <section class="post-header" id="post-header" style="display:none;">
+    <div class="container">
+      <div class="breadcrumb"><a href="setups.html">← All Setups</a></div>
+      <h1 id="post-title"></h1>
+      <div class="post-info">
+        <span class="badge" id="post-badge"></span>
+        <span class="post-date-text" id="post-date-text"></span>
+      </div>
+    </div>
+  </section>
+
+  <article class="post-body" id="post-content" style="display:none;"></article>
+
+  <div class="empty-state" id="not-found" style="display:none;">
+    <p style="font-size:1.1rem; margin-bottom:8px;">Post not found.</p>
+    <p><a href="setups.html">← Back to All Setups</a></p>
+  </div>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <div class="nav-logo">Percent<span>Wins</span></div>
+          <p>Weekly options income setups for traders who focus on percentage returns, not dollar amounts.</p>
+        </div>
+        <div class="footer-links">
+          <a href="index.html">Home</a>
+          <a href="setups.html">Setups</a>
+          <a href="how-i-trade.html">How I Trade</a>
+          <a href="about.html">About</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>© 2026 PercentWins. All rights reserved.</p>
+        <p>Nothing on this site is financial advice. Not a registered investment advisor. For educational purposes only. Trading options involves substantial risk of loss.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    var TYPE_INFO = {
+      monday:  { heading: 'Monday Watchlist', badgeCls: 'badge-monday',  badgeLabel: '📊 Wheel Watchlist' },
+      tuesday: { heading: 'Tuesday Setups',   badgeCls: 'badge-tuesday', badgeLabel: '⚡ Fresh Setups' },
+      friday:  { heading: 'Friday Update',    badgeCls: 'badge-friday',  badgeLabel: '📋 Position Update' }
+    };
+
+    var CLOSING_LABELS = {
+      monday: 'My Plan This Week',
+      tuesday: "New Entries I'm Watching",
+      friday: "What I'm Doing Next"
+    };
+
+    var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    var MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+    function esc(str) {
+      var div = document.createElement('div');
+      div.textContent = str == null ? '' : String(str);
+      return div.innerHTML;
+    }
+
+    function parseDate(dateStr) {
+      var parts = dateStr.split('-').map(Number);
+      return new Date(parts[0], parts[1] - 1, parts[2]);
+    }
+
+    function shortDate(dateStr) {
+      var d = parseDate(dateStr);
+      return MONTHS_SHORT[d.getMonth()] + ' ' + d.getDate();
+    }
+
+    function fullDate(dateStr) {
+      var d = parseDate(dateStr);
+      return DAYS[d.getDay()] + ', ' + MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+    }
+
+    function actionClass(action) {
+      if (action === 'HOLD') return 'action-keep';
+      if (action === 'CLOSE') return 'action-close';
+      return 'action-roll';
+    }
+
+    function renderWatchlistSection(setups) {
+      var watchlist = setups.filter(function(s) { return s.kind === 'watchlist'; });
+      if (watchlist.length === 0) return '';
+
+      var rows = watchlist.map(function(s) {
+        return '<tr>' +
+          '<td><span class="ticker">' + esc((s.ticker || '').toUpperCase()) + '</span>' +
+          (s.isPick ? ' <span class="my-pick">My Pick</span>' : '') + '</td>' +
+          '<td>$' + esc(s.price) + '</td>' +
+          '<td>$' + esc(s.strike) + '</td>' +
+          '<td>' + esc(s.expiration) + '</td>' +
+          '<td>$' + esc(s.premium) + '</td>' +
+          '<td><span class="premium-pct">' + esc(s.premiumPct) + '%</span></td>' +
+          '<td>' + esc(s.ivRank) + '</td>' +
+          '</tr>';
+      }).join('');
+
+      var cards = watchlist.map(function(s) {
+        return '<div class="setup-card">' +
+          '<div class="setup-card-header"><div>' +
+          '<div class="ticker-large">' + esc((s.ticker || '').toUpperCase()) + '</div>' +
+          '<div class="price">Current price: $' + esc(s.price) + '</div>' +
+          '</div></div>' +
+          '<div class="setup-card-body">' +
+          '<div class="setup-meta">' +
+          '<div class="setup-meta-item"><label>Strike</label><span>$' + esc(s.strike) + '</span></div>' +
+          '<div class="setup-meta-item"><label>Expiration</label><span>' + esc(s.expiration) + '</span></div>' +
+          '<div class="setup-meta-item"><label>Premium</label><span class="green">$' + esc(s.premium) + ' / ' + esc(s.premiumPct) + '%</span></div>' +
+          '<div class="setup-meta-item"><label>IV Rank</label><span>' + esc(s.ivRank) + '</span></div>' +
+          '</div>' +
+          '<p class="setup-why"><strong>Why I like it:</strong> ' + esc(s.note) + '</p>' +
+          '</div></div>';
+      }).join('');
+
+      return '<h2 style="margin-bottom:8px;">This Week\'s Watchlist</h2>' +
+        '<p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:0;">Strikes and premiums based on closing prices Friday. Always verify before entering.</p>' +
+        '<table class="watchlist-table"><thead><tr><th>Ticker</th><th>Price</th><th>Strike</th><th>Expiration</th><th>Premium</th><th>Premium %</th><th>IV Rank</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+        '<h2 style="margin-bottom:8px; margin-top:52px;">The Breakdown</h2>' +
+        '<div class="setup-cards">' + cards + '</div>';
+    }
+
+    function renderTuesdaySection(setups) {
+      var tuesday = setups.filter(function(s) { return s.kind === 'tuesday-setup'; });
+      if (tuesday.length === 0) return '';
+
+      var cards = tuesday.map(function(s) {
+        return '<div class="setup-card">' +
+          '<div class="setup-card-header"><div>' +
+          '<div class="ticker-large">' + esc((s.ticker || '').toUpperCase()) + '</div>' +
+          '<div class="price">Current price: $' + esc(s.price) + '</div>' +
+          '</div></div>' +
+          '<div class="setup-card-body">' +
+          '<div class="setup-meta">' +
+          '<div class="setup-meta-item"><label>Strike</label><span>$' + esc(s.strike) + '</span></div>' +
+          '<div class="setup-meta-item"><label>Expiration</label><span>' + esc(s.expiration) + '</span></div>' +
+          '<div class="setup-meta-item"><label>Premium %</label><span class="green">' + esc(s.premiumPct) + '%</span></div>' +
+          '<div class="setup-meta-item"><label>IV Rank</label><span>' + esc(s.ivRank) + '</span></div>' +
+          '</div>' +
+          '<p class="setup-why"><strong>Why it showed up:</strong> ' + esc(s.note) + '</p>' +
+          '</div></div>';
+      }).join('');
+
+      return '<h2 style="margin-bottom:8px;">Mid-Week Setups</h2><div class="setup-cards">' + cards + '</div>';
+    }
+
+    function renderTradesEntered(setups) {
+      var trades = setups.filter(function(s) { return s.kind === 'entered'; });
+      if (trades.length === 0) return '';
+
+      var notes = '';
+      var rows = trades.map(function(s) {
+        var ticker = (s.ticker || '').toUpperCase();
+        var type = s.optionType || '';
+        var contracts = s.contracts || '1';
+        var isShares = type === 'Got Shares';
+        var strikeDisplay = type === 'Credit Spread'
+          ? (s.strike ? '$' + esc(s.strike) : '-') + (s.strike2 ? ' / $' + esc(s.strike2) : '')
+          : '$' + esc(s.strike);
+        var contractsLabel = isShares
+          ? contracts + ' shares'
+          : contracts + ' contract' + (contracts !== '1' ? 's' : '');
+
+        if (s.note) notes += '<p><strong>' + esc(ticker) + ':</strong> ' + esc(s.note) + '</p>\n';
+
+        return '<tr>' +
+          '<td><span class="ticker">' + esc(ticker) + '</span></td>' +
+          '<td>' + esc(type) + '</td>' +
+          '<td>' + esc(contractsLabel) + '</td>' +
+          '<td>' + strikeDisplay + '</td>' +
+          '<td>' + (isShares ? '—' : esc(s.expiration)) + '</td>' +
+          '<td>' + (isShares ? '—' : '$' + esc(s.premium)) + '</td>' +
+          '<td>' + (isShares ? '—' : '<span class="premium-pct">' + esc(s.premiumPct) + '%</span>') + '</td>' +
+          '</tr>';
+      }).join('');
+
+      return '<h2 style="margin-bottom:8px;margin-top:52px;color:#2D9B6F;">Trades I Entered</h2>' +
+        '<table class="positions-table" style="background:#1E6B4A;">' +
+        '<thead style="background:#1E6B4A;"><tr><th>Ticker</th><th>Type</th><th>Size</th><th>Strike</th><th>Expiration</th><th>Premium $</th><th>Premium %</th></tr></thead>' +
+        '<tbody>' + rows + '</tbody></table>' +
+        (notes ? '<div class="context-box" style="margin-top:20px;border-color:#2D9B6F;"><div class="label" style="color:#2D9B6F;">Entry Notes</div>' + notes + '</div>' : '');
+    }
+
+    function renderOpenPositions(setups) {
+      var positions = setups.filter(function(s) { return s.kind === 'open-position'; });
+      if (positions.length === 0) return '';
+
+      var notes = '';
+      var rows = positions.map(function(s) {
+        var ticker = (s.ticker || '').toUpperCase();
+        if (s.note) notes += '<p><strong>' + esc(ticker) + ':</strong> ' + esc(s.note) + '</p>\n';
+        return '<tr>' +
+          '<td><span class="ticker">' + esc(ticker) + '</span></td>' +
+          '<td>' + esc(s.optionType) + '</td>' +
+          '<td>$' + esc(s.strike) + '</td>' +
+          '<td>' + esc(s.expiration) + '</td>' +
+          '<td>$' + esc(s.premium) + '</td>' +
+          '<td>$' + esc(s.currentValue) + '</td>' +
+          '<td><span class="' + actionClass(s.action) + '">' + esc(s.action) + '</span></td>' +
+          '</tr>';
+      }).join('');
+
+      return '<h2 style="margin-bottom:8px;">Open Positions</h2>' +
+        '<table class="positions-table"><thead><tr><th>Ticker</th><th>Type</th><th>Strike</th><th>Expiration</th><th>Premium In</th><th>Current</th><th>Action</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+        (notes ? '<div class="context-box" style="margin-top:28px;"><div class="label">Position Notes</div>' + notes + '</div>' : '');
+    }
+
+    function renderClosedTrades(closedTrades) {
+      if (!closedTrades || closedTrades.length === 0) return '';
+
+      var totalPnL = 0, wins = 0, losses = 0;
+      var rows = closedTrades.map(function(t) {
+        var ticker = (t.ticker || '').toUpperCase();
+        var type = t.optionType || '';
+        var size = t.contracts || '1';
+        var isShares = type === 'Got Shares';
+        var sizeDisplay = isShares ? size + ' shares' : size + ' contract' + (size !== '1' ? 's' : '');
+        var col4 = isShares ? '—' : '$' + esc(t.closedPrice);
+
+        var pnl = parseFloat(t.pnl);
+        var pnlClass = t.outcome === 'win' ? 'pnl-win' : t.outcome === 'loss' ? 'pnl-loss' : '';
+        var pnlStr = '—';
+        if (!isNaN(pnl)) {
+          pnlStr = (pnl >= 0 ? '+$' : '-$') + Math.abs(pnl).toFixed(2);
+          totalPnL += pnl;
+          if (t.outcome === 'win') wins++; else if (t.outcome === 'loss') losses++;
+        }
+
+        return '<tr>' +
+          '<td><span class="ticker">' + esc(ticker) + '</span></td>' +
+          '<td>' + esc(type) + '</td>' +
+          '<td>' + esc(sizeDisplay) + '</td>' +
+          '<td>$' + esc(t.strike) + '</td>' +
+          '<td>$' + esc(t.premiumCollected) + '</td>' +
+          '<td>' + col4 + '</td>' +
+          '<td class="' + pnlClass + '">' + pnlStr + '</td>' +
+          '</tr>';
+      }).join('');
+
+      var totalTrades = wins + losses;
+      var winRate = totalTrades > 0 ? Math.round(wins / totalTrades * 100) + '%' : '—';
+      var totalClass = totalPnL >= 0 ? 'pnl-win' : 'pnl-loss';
+      var totalStr = (totalPnL >= 0 ? '+$' : '-$') + Math.abs(totalPnL).toFixed(2);
+
+      return '<h2 style="margin-bottom:8px;margin-top:52px;color:var(--gold);">Closed This Week</h2>' +
+        '<p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:0;">Realized P&amp;L — options and stock positions closed this week.</p>' +
+        '<table class="positions-table" style="margin-top:20px;"><thead style="background:#8B5E1A;"><tr><th>Ticker</th><th>Type</th><th>Size</th><th>Strike / Bought</th><th>Premium In / Sold</th><th>Closed At</th><th>P&amp;L</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+        '<div class="pnl-summary">' +
+        '<div class="pnl-summary-item"><div class="pnl-label">Total P&amp;L</div><div class="pnl-value ' + totalClass + '">' + totalStr + '</div></div>' +
+        '<div class="pnl-summary-item"><div class="pnl-label">Wins</div><div class="pnl-value pnl-win">' + wins + '</div></div>' +
+        '<div class="pnl-summary-item"><div class="pnl-label">Losses</div><div class="pnl-value pnl-loss">' + losses + '</div></div>' +
+        '<div class="pnl-summary-item"><div class="pnl-label">Win Rate</div><div class="pnl-value">' + winRate + '</div></div>' +
+        '</div>';
+    }
+
+    function renderPost(post, setups, closedTrades) {
+      var info = TYPE_INFO[post.type] || TYPE_INFO.monday;
+
+      document.title = (post.headline || info.heading) + ' | PercentWins';
+      document.getElementById('post-title').textContent = info.heading + ' — ' + shortDate(post.date) + ': ' + (post.headline || '');
+
+      var badge = document.getElementById('post-badge');
+      badge.className = 'badge ' + info.badgeCls;
+      badge.textContent = info.badgeLabel;
+      document.getElementById('post-date-text').textContent = fullDate(post.date);
+      document.getElementById('post-header').style.display = '';
+
+      var html = '';
+
+      if (post.marketContext && post.marketContext.trim()) {
+        html += '<div class="context-box"><div class="label">Market Context</div><p>' + esc(post.marketContext) + '</p></div>';
+      }
+
+      if (post.type === 'monday') {
+        html += renderWatchlistSection(setups);
+        html += renderTradesEntered(setups);
+      } else if (post.type === 'tuesday') {
+        html += renderTuesdaySection(setups);
+        html += renderTradesEntered(setups);
+      } else if (post.type === 'friday') {
+        html += renderOpenPositions(setups);
+        html += renderClosedTrades(closedTrades);
+      }
+
+      if (post.closingNote && post.closingNote.trim()) {
+        html += '<div class="context-box" style="margin-top:40px; border-color: var(--gold);">' +
+          '<div class="label" style="color:var(--gold);">' + esc(CLOSING_LABELS[post.type] || 'My Plan') + '</div>' +
+          '<p>' + esc(post.closingNote) + '</p></div>';
+      }
+
+      html += '<div class="disclaimer-box" style="margin-top:32px;">' +
+        'Not financial advice. These are setups I\'m personally considering — not recommendations. ' +
+        'Always do your own research. Trading options involves substantial risk of loss.</div>';
+
+      html += '<div class="post-nav"><a href="setups.html">← Back to All Setups</a></div>';
+
+      var content = document.getElementById('post-content');
+      content.innerHTML = html;
+      content.style.display = '';
+    }
+
+    function showNotFound() {
+      document.getElementById('not-found').style.display = 'block';
+    }
+
+    async function loadPost() {
+      var params = new URLSearchParams(window.location.search);
+      var id = params.get('id');
+      if (!id) {
+        showNotFound();
+        return;
+      }
+
+      try {
+        var res = await fetch('/api/posts?id=' + encodeURIComponent(id));
+        if (!res.ok) {
+          showNotFound();
+          return;
+        }
+        var data = await res.json();
+        renderPost(data.post, data.setups || [], data.closedTrades || []);
+      } catch (err) {
+        showNotFound();
+      }
+    }
+
+    loadPost();
+  </script>
+</body>
+</html>
