@@ -56,10 +56,12 @@ id, type, date, headline, marketContext, closingNote, createdAt, updatedAt
 ### `Setups` tab
 One row per ticker idea/trade, across all posts. Covers Monday watchlist tickers, Tuesday new setups, "Trades I Entered Today" (Mon/Tue), and Friday open positions:
 ```
-id, postId, postDate, kind, ticker, optionType, strike, strike2, expiration, contracts, premium, premiumPct, ivRank, currentValue, action, isPick, note
+id, postId, postDate, kind, ticker, price, optionType, strike, strike2, expiration, contracts, premium, premiumPct, ivRank, currentValue, action, isPick, note
 ```
 - `kind`: `watchlist` (Mon ticker rows) | `tuesday-setup` (Tue new setups) | `entered` (Mon/Tue "trades entered") | `open-position` (Fri open positions).
-- `optionType`, `strike2`, `contracts`, `currentValue`, `action` are populated only for `kind` values where the post-generator form captures them (`entered` and `open-position`); left blank otherwise.
+- `price`: the "Current Price" captured for `watchlist`/`tuesday-setup` rows (`t-price`/`u-price`) — used for the watchlist table's "Price" column and each setup-card's "Current price: $X" header. Blank for `entered`/`open-position`.
+- `currentValue`: the "Current Value" captured for `open-position` rows only (`p-curr`). Blank otherwise. (Distinct from `price` above.)
+- `optionType`, `strike2`, `contracts`, `action` are populated only for `kind` values where the post-generator form captures them (`entered` and/or `open-position`); left blank otherwise.
 - `isPick`: `TRUE`/`FALSE`, only meaningful for `kind = watchlist` (Monday "My Pick of the week").
 
 ### `ClosedTrades` tab
@@ -74,17 +76,29 @@ id, postId, postDate, ticker, optionType, contracts, strike, premiumCollected, c
 | Method & path | Auth | Body / Query | Behavior |
 |---|---|---|---|
 | `GET /api/posts` | none | — | Returns `{ posts: [{ id, type, date, headline, excerpt }, ...] }`, newest first. `excerpt` = first ~120 chars of `marketContext` if non-empty, else `closingNote`. Response sets `Cache-Control: s-maxage=60, stale-while-revalidate=300`. |
-| `GET /api/posts?id=X` | none | — | Returns `{ post, setups, closedTrades }` — the `Posts` row plus all `Setups`/`ClosedTrades` rows where `postId === X`. 404 if not found. |
+| `GET /api/posts?id=X` | none | — | Returns `{ post, setups, closedTrades }` — the `Posts` row plus all `Setups`/`ClosedTrades` rows where `postId === X`. 404 if not found. Same `Cache-Control: s-maxage=60, stale-while-revalidate=300` as the list endpoint. |
 | `POST /api/posts` | `X-Publish-Key` | `{ type, date, headline, marketContext, closingNote, setups: [...], closedTrades: [...] }` | Generates `id` from `date` + `type` (e.g. `2026-06-15-monday-watchlist`); if that `id` already exists, returns `409 Conflict`. Appends one `Posts` row, N `Setups` rows, N `ClosedTrades` rows. Returns `{ id }`. |
-| `PUT /api/posts` | `X-Publish-Key` | `{ id, type, date, headline, marketContext, closingNote, setups: [...], closedTrades: [...] }` | Updates the `Posts` row matching `id` (sets `updatedAt`), deletes all existing `Setups`/`ClosedTrades` rows for `id`, appends the new ones. 404 if `id` not found. |
-| `DELETE /api/posts?id=X` | `X-Publish-Key` | — | Deletes the `Posts` row and all `Setups`/`ClosedTrades` rows where `postId === X`. 404 if not found. |
+| `PUT /api/posts` | `X-Publish-Key` | `{ id, type, date, headline, marketContext, closingNote, setups: [...], closedTrades: [...] }` | Updates the `Posts` row matching `id` (sets `updatedAt`), replaces its `Setups`/`ClosedTrades` rows (see "Updating/deleting rows" below), appends the new ones. 404 if `id` not found. |
+| `DELETE /api/posts?id=X` | `X-Publish-Key` | — | Deletes the `Posts` row and all `Setups`/`ClosedTrades` rows where `postId === X` (see "Updating/deleting rows" below). 404 if not found. |
 
 - All write endpoints (`POST`/`PUT`/`DELETE`) check the `X-Publish-Key` header against `process.env.PUBLISH_KEY`. Missing/mismatched key → `401 Unauthorized`, no Sheet access attempted.
 - If `PUBLISH_KEY` or any Google credential env var is unset (e.g. local dev without Vercel env), write endpoints return `503 Service Unavailable` with a clear message; `GET` endpoints return an empty list / 404 rather than erroring, so the static pages still render.
+- **One post per (date, type)**: at most one `monday`, one `tuesday`, and one `friday` post per calendar date. `POST` with a `date`+`type` matching an existing post's `id` returns `409`; the user edits the existing post via `PUT` instead.
+
+### Updating/deleting `Setups`/`ClosedTrades` rows (PUT/DELETE)
+
+Row-by-row deletion via the Sheets API (`deleteDimension`) shifts subsequent row indices, making repeated single-row deletes error-prone. Instead, `PUT` and `DELETE` use a **read-filter-rewrite** approach for `Setups` and `ClosedTrades`:
+
+1. Read the full tab (all rows below the header).
+2. Filter out rows where `postId === id` (the post being updated/deleted).
+3. For `PUT`, append the new rows for `id` to the filtered list.
+4. Write the resulting list back starting at row 2 (`values.update`, e.g. range `Setups!A2:Q`), and if the new list is shorter than the previous row count, clear the now-unused trailing rows (`values.clear`) so no stale rows remain.
+
+This is safe at this site's scale (a few hundred rows at most) and avoids index-shift bugs entirely.
 
 ## Sync/data flow
 
-1. **Publish (create)**: User fills out `post-generator.html`, enters/has-saved their Publish Key, clicks "Publish Post". Frontend builds the request body from the form (same field mapping the old `generatePost()` used to build HTML from), `POST`s to `/api/posts`. On success, shows the new post's `id`/URL (`post.html?id=...`) and offers a link to view it.
+1. **Publish (create)**: User fills out `post-generator.html`, enters/has-saved their Publish Key, clicks "Publish Post". Frontend builds the request body from the form (same field mapping the old `generatePost()` used to build HTML from), `POST`s to `/api/posts`. `marketContext` and `closingNote` are always sent as strings (`""` if the textarea is empty, never omitted), so the API's excerpt/non-empty checks are reliable. On success, shows the new post's `id`/URL (`post.html?id=...`) and offers a link to view it.
 2. **Edit**: In the new "Manage Posts" view, clicking **Edit** on a post calls `GET /api/posts?id=X`, populates the form (switching to the matching post-type tab and repopulating ticker/trade/position/closed-trade rows), and changes the publish button to "Update Post" (`PUT`).
 3. **Delete**: Clicking **Delete** prompts for confirmation, then calls `DELETE /api/posts?id=X` and removes the post from the "Manage Posts" list on success.
 4. **Feed (`setups.html`)**: On page load, the existing 3 static post-cards render immediately (as today). A `fetch('/api/posts')` then appends additional `.post-card`s for dynamic posts, sorted with the static posts in their existing date order (the static posts' dates are older than any new dynamic post, so dynamic posts naturally append at the top of the feed). Existing client-side filter buttons (Monday/Tuesday/Friday) apply to all cards, static and dynamic alike, via the existing `data-type` attribute.
