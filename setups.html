@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Weekly Setups — PercentWins</title>
+  <meta name="description" content="Every Monday, Tuesday, and Friday — real options setups, position updates, and trade breakdowns. No hype, no hindsight."/>
+  <link rel="stylesheet" href="styles.css"/>
+  <style>
+    .filter-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 36px;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      padding: 8px 20px;
+      border-radius: 100px;
+      border: 1px solid var(--gray-border);
+      background: var(--white);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .filter-btn:hover,
+    .filter-btn.active {
+      background: var(--purple-core);
+      border-color: var(--purple-core);
+      color: #fff;
+    }
+    .posts-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .post-card {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      background: var(--white);
+      border: 1px solid var(--gray-border);
+      border-radius: var(--radius-lg);
+      padding: 24px 28px;
+      text-decoration: none;
+      color: inherit;
+      transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .post-card::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 4px;
+    }
+    .post-card.monday::before   { background: var(--purple-core); }
+    .post-card.tuesday::before  { background: var(--gold); }
+    .post-card.friday::before { background: #2D9B6F; }
+    .post-card:hover {
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+      border-color: var(--purple-pale);
+    }
+    .post-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 80px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .post-day {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .post-card.monday   .post-day { color: var(--purple-mid); }
+    .post-card.tuesday  .post-day { color: var(--gold); }
+    .post-card.friday .post-day { color: #2D9B6F; }
+    .post-date {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+    .post-divider {
+      width: 1px;
+      height: 48px;
+      background: var(--gray-border);
+      flex-shrink: 0;
+    }
+    .post-body { flex: 1; }
+    .post-type-badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 100px;
+      margin-bottom: 8px;
+    }
+    .post-card.monday   .post-type-badge { background: var(--purple-pale); color: var(--purple-mid); }
+    .post-card.tuesday  .post-type-badge { background: #FFF8E7; color: var(--gold); }
+    .post-card.friday .post-type-badge { background: #E6F7F1; color: #2D9B6F; }
+    .post-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-dark);
+      margin-bottom: 6px;
+      line-height: 1.35;
+    }
+    .post-summary {
+      font-size: 0.87rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+      margin: 0;
+    }
+    .post-arrow {
+      font-size: 1.1rem;
+      color: var(--purple-soft);
+      flex-shrink: 0;
+      opacity: 0.5;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    .post-card:hover .post-arrow { opacity: 1; transform: translateX(3px); }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+      display: none;
+    }
+    .week-divider {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 28px 0 16px;
+    }
+    .week-divider span {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .week-divider::before,
+    .week-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--gray-border);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Navigation ───────────────────────────────────── -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="index.html" class="nav-logo">Percent<span>Wins</span></a>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="setups.html">Setups</a></li>
+        <li><a href="how-i-trade.html">How I Trade</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="index.html#subscribe" class="nav-cta">Get Free Setups</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- ── Page Hero ─────────────────────────────────────── -->
+  <section class="page-hero">
+    <div class="container">
+      <span class="section-label" style="color:var(--gold-light);">The Archive</span>
+      <h1>Weekly Setups</h1>
+      <p>Every Monday, Tuesday, and Friday — real trades, real decisions, no hindsight edits.</p>
+    </div>
+  </section>
+
+  <!-- ── Feed ──────────────────────────────────────────── -->
+  <section class="section">
+    <div class="container">
+
+      <!-- Filter buttons -->
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="filterPosts('all', this)">All Posts</button>
+        <button class="filter-btn" onclick="filterPosts('monday', this)">Monday Watchlist</button>
+        <button class="filter-btn" onclick="filterPosts('tuesday', this)">Tuesday Setups</button>
+        <button class="filter-btn" onclick="filterPosts('friday', this)">Friday Update</button>
+      </div>
+
+      <!-- Posts feed -->
+      <!-- ════════════════════════════════════════════════
+           HOW TO ADD A NEW POST — REMINDER:
+
+           1. Use post-generator.html to generate the file
+           2. Download and save it into the /posts/ folder
+           3. Copy one of the post-card blocks below
+           4. Paste it at the TOP of the feed (newest first)
+           5. Update these 5 things in the copied block:
+              - href="posts/YYYY-MM-DD-filename.html"
+              - class="post-card monday" → monday/tuesday/friday
+              - data-type="monday"       → monday/tuesday/friday
+              - The date (day + date)
+              - The title and summary text
+
+           DAYS & CLASS NAMES:
+              Monday   → class="post-card monday"   data-type="monday"
+              Tuesday  → class="post-card tuesday"  data-type="tuesday"
+              Friday   → class="post-card friday"   data-type="friday"
+           ════════════════════════════════════════════════ -->
+
+      <div class="posts-feed" id="posts-feed">
+
+        <!-- ── Week of April 28, 2026 ── -->
+        <div class="week-divider"><span>Week of April 28, 2026</span></div>
+
+        <a href="posts/2026-04-28-monday-watchlist.html" class="post-card monday" data-type="monday">
+          <div class="post-meta">
+            <div class="post-day">Mon</div>
+            <div class="post-date">Apr 28<br/>2026</div>
+          </div>
+          <div class="post-divider"></div>
+          <div class="post-body">
+            <div class="post-type-badge">Wheel Watchlist</div>
+            <div class="post-title">Monday Watchlist — Apr 28: 4 Setups Worth Selling This Week</div>
+            <p class="post-summary">AAPL, NVDA, AMD, SPY — IV rank elevated across the board. Here are the strikes I'm looking at and why.</p>
+          </div>
+          <div class="post-arrow">→</div>
+        </a>
+
+        <!-- ════════════════════════════════════════════════
+             ADD YOUR NEXT POST ABOVE THIS LINE
+             (copy one of the blocks above and paste here)
+             ════════════════════════════════════════════════ -->
+
+      </div>
+
+      <div class="empty-state" id="empty-state">
+        <p style="font-size:1.1rem; margin-bottom:8px;">No posts in this category yet.</p>
+        <p>Check back soon — new content posts every Monday, Tuesday, and Friday.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── CTA ───────────────────────────────────────────── -->
+  <section class="cta-section" id="subscribe">
+    <div class="container">
+      <span class="section-label" style="color:var(--gold-light);">Never Miss a Setup</span>
+      <h2>Get every post in your inbox.</h2>
+      <p>Subscribe free and Monday's watchlist lands in your email before the market opens.</p>
+      <form
+        id="setups-form"
+        class="signup-form"
+        action="https://formspree.io/f/YOUR_FORMSPREE_ID"
+        method="POST">
+        <input type="email" name="email" placeholder="Enter your email address" required />
+        <button type="submit">Subscribe Free</button>
+      </form>
+      <p class="form-note">Free. No spam. Unsubscribe anytime.</p>
+      <div class="form-success" id="setups-success">✓ You're in! Check your inbox Monday morning.</div>
+    </div>
+  </section>
+
+  <!-- ── Footer ────────────────────────────────────────── -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <div class="nav-logo">Percent<span>Wins</span></div>
+          <p>Weekly options income setups for traders who focus on percentage returns, not dollar amounts.</p>
+        </div>
+        <div class="footer-links">
+          <a href="index.html">Home</a>
+          <a href="setups.html">Setups</a>
+          <a href="how-i-trade.html">How I Trade</a>
+          <a href="about.html">About</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>© 2026 PercentWins. All rights reserved.</p>
+        <p>Nothing on this site is financial advice. Not a registered investment advisor. For educational purposes only. Trading options involves substantial risk of loss.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    function filterPosts(type, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      var cards = document.querySelectorAll('.post-card');
+      var visible = 0;
+      cards.forEach(function(card) {
+        if (type === 'all' || card.dataset.type === type) {
+          card.style.display = 'flex';
+          visible++;
+        } else {
+          card.style.display = 'none';
+        }
+      });
+      document.getElementById('empty-state').style.display = visible === 0 ? 'block' : 'none';
+    }
+
+    // Formspree
+    var form = document.getElementById('setups-form');
+    if (form) {
+      form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        fetch(form.action, {
+          method: 'POST', body: new FormData(form),
+          headers: { 'Accept': 'application/json' }
+        }).then(function(res) {
+          if (res.ok) {
+            form.style.display = 'none';
+            document.getElementById('setups-success').style.display = 'block';
+          }
+        });
+      });
+    }
+  </script>
+
+</body>
+</html>
