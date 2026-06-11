@@ -3,7 +3,8 @@ import { getAccessToken } from './googleAuth.js';
 const BASE = 'https://sheets.googleapis.com/v4/spreadsheets';
 
 async function authHeaders(env, fetchImpl) {
-  const token = await getAccessToken(env.GOOGLE_SERVICE_ACCOUNT_EMAIL, env.GOOGLE_PRIVATE_KEY, fetchImpl);
+  const privateKey = env.GOOGLE_PRIVATE_KEY.replace(/\\n/g, '\n');
+  const token = await getAccessToken(env.GOOGLE_SERVICE_ACCOUNT_EMAIL, privateKey, fetchImpl);
   return { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
 }
 
