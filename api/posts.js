@@ -26,7 +26,10 @@ async function handleList(req, res, env) {
       headline: p.headline,
       excerpt: makeExcerpt(p.marketContext, p.closingNote)
     }))
-    .sort((a, b) => (a.date + a.id < b.date + b.id ? 1 : -1));
+    .sort((a, b) => {
+      if (a.date !== b.date) return b.date.localeCompare(a.date);
+      return b.id.localeCompare(a.id);
+    });
 
   res.status(200).json({ posts });
 }
