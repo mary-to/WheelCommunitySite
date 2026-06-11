@@ -1,7 +1,13 @@
 import { getValues } from './_lib/sheets.js';
-import { makeExcerpt, colLetter, POSTS_COLUMNS, rowToPost } from './_lib/posts.js';
+import {
+  makeExcerpt, colLetter,
+  POSTS_COLUMNS, SETUPS_COLUMNS, CLOSED_TRADES_COLUMNS,
+  rowToPost, rowToSetup, rowToClosedTrade
+} from './_lib/posts.js';
 
 export const POSTS_RANGE = `Posts!A:${colLetter(POSTS_COLUMNS.length)}`;
+export const SETUPS_RANGE = `Setups!A:${colLetter(SETUPS_COLUMNS.length)}`;
+export const CLOSED_TRADES_RANGE = `ClosedTrades!A:${colLetter(CLOSED_TRADES_COLUMNS.length)}`;
 export const CACHE_HEADER = 's-maxage=60, stale-while-revalidate=300';
 
 export function hasGoogleEnv(env) {
@@ -34,11 +40,41 @@ async function handleList(req, res, env) {
   res.status(200).json({ posts });
 }
 
+async function handleGetOne(req, res, env) {
+  const id = req.query.id;
+
+  if (!hasGoogleEnv(env)) {
+    res.status(404).json({ error: 'not found' });
+    return;
+  }
+
+  const [postRows, setupRows, closedRows] = await Promise.all([
+    getValues(env, POSTS_RANGE),
+    getValues(env, SETUPS_RANGE),
+    getValues(env, CLOSED_TRADES_RANGE)
+  ]);
+
+  const post = postRows.slice(1).map(rowToPost).find(p => p.id === id);
+  if (!post) {
+    res.status(404).json({ error: 'not found' });
+    return;
+  }
+
+  const setups = setupRows.slice(1).map(rowToSetup).filter(s => s.postId === id);
+  const closedTrades = closedRows.slice(1).map(rowToClosedTrade).filter(c => c.postId === id);
+
+  res.setHeader('Cache-Control', CACHE_HEADER);
+  res.status(200).json({ post, setups, closedTrades });
+}
+
 export default async function handler(req, res) {
   const env = process.env;
 
   try {
     if (req.method === 'GET') {
+      if (req.query && req.query.id) {
+        return await handleGetOne(req, res, env);
+      }
       return await handleList(req, res, env);
     }
 
