@@ -752,6 +752,31 @@
     }
   }
 
+  async function deletePost(id) {
+    if (!confirm('Delete this post? This cannot be undone.')) return;
+
+    try {
+      var res = await fetch('/api/posts?id=' + encodeURIComponent(id), {
+        method: 'DELETE',
+        headers: { 'X-Publish-Key': getPublishKey() }
+      });
+
+      if (res.status === 401) {
+        setPublishStatus('error', 'Publish key incorrect or missing — check Settings.');
+        return;
+      }
+
+      if (!res.ok) {
+        setPublishStatus('error', "Couldn't delete — check your connection and try again.");
+        return;
+      }
+
+      loadManagePosts();
+    } catch (err) {
+      setPublishStatus('error', "Couldn't delete — check your connection and try again.");
+    }
+  }
+
   // ── State ──────────────────────────────────────────────
   var currentType = 'monday';
   var tickerCount = 0;
