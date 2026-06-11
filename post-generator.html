@@ -614,6 +614,144 @@
     }
   }
 
+  // ── Edit Flow ───────────────────────────────────────────
+  function clearContainer(id) {
+    document.getElementById(id).innerHTML = '';
+  }
+
+  function lastRow(containerId) {
+    var rows = document.querySelectorAll('#' + containerId + ' .ticker-row, #' + containerId + ' .position-row');
+    return rows[rows.length - 1];
+  }
+
+  function populateWatchlistRow(row, setup) {
+    row.querySelector('.t-ticker').value = setup.ticker || '';
+    row.querySelector('.t-price').value = setup.price || '';
+    row.querySelector('.t-strike').value = setup.strike || '';
+    row.querySelector('.t-exp').value = setup.expiration || '';
+    row.querySelector('.t-prem').value = setup.premium || '';
+    row.querySelector('.t-pct').value = setup.premiumPct || '';
+    row.querySelector('.t-iv').value = setup.ivRank || '';
+    row.querySelector('.t-why').value = setup.note || '';
+    row.querySelector('.t-pick').checked = Boolean(setup.isPick);
+  }
+
+  function populateTuesdayRow(row, setup) {
+    row.querySelector('.u-ticker').value = setup.ticker || '';
+    row.querySelector('.u-price').value = setup.price || '';
+    row.querySelector('.u-strike').value = setup.strike || '';
+    row.querySelector('.u-exp').value = setup.expiration || '';
+    row.querySelector('.u-pct').value = setup.premiumPct || '';
+    row.querySelector('.u-iv').value = setup.ivRank || '';
+    row.querySelector('.u-why').value = setup.note || '';
+  }
+
+  function populateTradeRow(row, setup) {
+    row.querySelector('.e-ticker').value = setup.ticker || '';
+    row.querySelector('.e-type').value = setup.optionType || '';
+    row.querySelector('.e-contracts').value = setup.contracts || '';
+    row.querySelector('.e-strike').value = setup.strike || '';
+    var strike2El = row.querySelector('.e-strike2');
+    if (strike2El) strike2El.value = setup.strike2 || '';
+    var expEl = row.querySelector('.e-exp');
+    if (expEl) expEl.value = setup.expiration || '';
+    var premEl = row.querySelector('.e-prem');
+    if (premEl) premEl.value = setup.premium || '';
+    var pctEl = row.querySelector('.e-pct');
+    if (pctEl) pctEl.value = setup.premiumPct || '';
+    row.querySelector('.e-note').value = setup.note || '';
+  }
+
+  function populatePositionRow(row, setup) {
+    row.querySelector('.p-ticker').value = setup.ticker || '';
+    row.querySelector('.p-type').value = setup.optionType || '';
+    row.querySelector('.p-action').value = setup.action || '';
+    row.querySelector('.p-strike').value = setup.strike || '';
+    row.querySelector('.p-exp').value = setup.expiration || '';
+    row.querySelector('.p-prem').value = setup.premium || '';
+    row.querySelector('.p-curr').value = setup.currentValue || '';
+    row.querySelector('.p-note').value = setup.note || '';
+  }
+
+  function populateClosedRow(row, trade) {
+    row.querySelector('.c-ticker').value = trade.ticker || '';
+    var typeEl = row.querySelector('.c-type');
+    typeEl.value = trade.optionType || '';
+    if (typeof updateClosedFields === 'function') {
+      updateClosedFields(typeEl, row.id);
+    }
+    row.querySelector('.c-size').value = trade.contracts || '';
+    row.querySelector('.c-strike').value = trade.strike || '';
+    row.querySelector('.c-collected').value = trade.premiumCollected || '';
+    var closedAtEl = row.querySelector('.c-closedat');
+    if (closedAtEl) closedAtEl.value = trade.closedPrice || '';
+  }
+
+  async function editPost(id) {
+    try {
+      var res = await fetch('/api/posts?id=' + encodeURIComponent(id));
+      if (!res.ok) {
+        setPublishStatus('error', "Couldn't load post for editing — check your connection and try again.");
+        return;
+      }
+      var data = await res.json();
+      var post = data.post;
+
+      var tabBtn = document.querySelector('.type-tab[onclick*="\'' + post.type + '\'"]');
+      switchType(post.type, tabBtn);
+
+      document.getElementById('post-date').value = post.date || '';
+      document.getElementById('post-headline').value = post.headline || '';
+      document.getElementById('market-context').value = post.marketContext || '';
+      document.getElementById('closing-note').value = post.closingNote || '';
+
+      tickerCount = 0; positionCount = 0; tuesdayCount = 0;
+      monTradeCount = 0; tueTradeCount = 0; closedCount = 0;
+      clearContainer('tickers-container');
+      clearContainer('mon-trades-container');
+      clearContainer('tuesday-container');
+      clearContainer('tue-trades-container');
+      clearContainer('positions-container');
+      clearContainer('closed-container');
+
+      (data.setups || []).forEach(function(setup) {
+        if (setup.kind === 'watchlist') {
+          addTicker();
+          populateWatchlistRow(lastRow('tickers-container'), setup);
+        } else if (setup.kind === 'tuesday-setup') {
+          addTuesdaySetup();
+          populateTuesdayRow(lastRow('tuesday-container'), setup);
+        } else if (setup.kind === 'entered') {
+          if (post.type === 'tuesday') {
+            addTueTrade();
+            populateTradeRow(lastRow('tue-trades-container'), setup);
+          } else {
+            addMonTrade();
+            populateTradeRow(lastRow('mon-trades-container'), setup);
+          }
+        } else if (setup.kind === 'open-position') {
+          addPosition();
+          populatePositionRow(lastRow('positions-container'), setup);
+        }
+      });
+
+      (data.closedTrades || []).forEach(function(trade) {
+        addClosedTrade();
+        populateClosedRow(lastRow('closed-container'), trade);
+      });
+
+      if (typeof recalcTotals === 'function') recalcTotals();
+
+      editingPostId = post.id;
+      document.getElementById('btn-publish').textContent = '📤 Update Post';
+      setPublishStatus('', '');
+      closeManagePosts();
+      window.scrollTo(0, 0);
+    } catch (err) {
+      setPublishStatus('error', "Couldn't load post for editing — check your connection and try again.");
+    }
+  }
+
   // ── State ──────────────────────────────────────────────
   var currentType = 'monday';
   var tickerCount = 0;
