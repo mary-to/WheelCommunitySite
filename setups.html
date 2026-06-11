@@ -137,6 +137,12 @@
       color: var(--text-muted);
       display: none;
     }
+    .feed-load-note {
+      text-align: center;
+      padding: 12px 20px;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
     .week-divider {
       display: flex;
       align-items: center;
@@ -294,6 +300,73 @@
   </footer>
 
   <script>
+    var POST_TYPE_LABELS = {
+      monday: 'Wheel Watchlist',
+      tuesday: 'Fresh Setups',
+      friday: 'Position Update'
+    };
+
+    function escHtml(str) {
+      var div = document.createElement('div');
+      div.textContent = str == null ? '' : String(str);
+      return div.innerHTML;
+    }
+
+    function formatPostDate(dateStr) {
+      var parts = dateStr.split('-').map(Number);
+      var d = new Date(parts[0], parts[1] - 1, parts[2]);
+      var days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+      var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      return {
+        day: days[d.getDay()],
+        label: months[d.getMonth()] + ' ' + d.getDate() + '<br/>' + d.getFullYear()
+      };
+    }
+
+    function buildPostCard(post) {
+      var dateInfo = formatPostDate(post.date);
+      var label = POST_TYPE_LABELS[post.type] || '';
+      var a = document.createElement('a');
+      a.href = 'post.html?id=' + encodeURIComponent(post.id);
+      a.className = 'post-card ' + post.type;
+      a.dataset.type = post.type;
+      a.innerHTML =
+        '<div class="post-meta">' +
+          '<div class="post-day">' + dateInfo.day + '</div>' +
+          '<div class="post-date">' + dateInfo.label + '</div>' +
+        '</div>' +
+        '<div class="post-divider"></div>' +
+        '<div class="post-body">' +
+          '<div class="post-type-badge">' + escHtml(label) + '</div>' +
+          '<div class="post-title">' + escHtml(post.headline) + '</div>' +
+          '<p class="post-summary">' + escHtml(post.excerpt) + '</p>' +
+        '</div>' +
+        '<div class="post-arrow">→</div>';
+      return a;
+    }
+
+    async function loadDynamicPosts() {
+      var feed = document.getElementById('posts-feed');
+      try {
+        var res = await fetch('/api/posts');
+        if (!res.ok) throw new Error('failed to load posts');
+        var data = await res.json();
+
+        var fragment = document.createDocumentFragment();
+        (data.posts || []).forEach(function(post) {
+          fragment.appendChild(buildPostCard(post));
+        });
+        feed.insertBefore(fragment, feed.firstChild);
+      } catch (err) {
+        var note = document.createElement('p');
+        note.className = 'feed-load-note';
+        note.textContent = "Couldn't load latest posts — showing recent posts only.";
+        feed.parentNode.insertBefore(note, feed);
+      }
+    }
+
+    loadDynamicPosts();
+
     function filterPosts(type, btn) {
       document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
