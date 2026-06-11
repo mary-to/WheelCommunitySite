@@ -82,6 +82,29 @@
     .btn-modal-save { background: var(--purple); border-color: var(--purple); color: #fff; }
     .modal-saved-note { font-size: 0.8rem; color: var(--green); margin-top: 8px; display: none; }
     .modal-error-note { font-size: 0.8rem; color: var(--red); margin-top: 8px; display: none; }
+    .modal-wide { width: 560px; }
+    .manage-posts-list { max-height: 360px; overflow-y: auto; }
+    .manage-post-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 12px 0; border-bottom: 1px solid var(--border);
+    }
+    .manage-post-item:last-child { border-bottom: none; }
+    .manage-post-title { font-weight: 600; font-size: 0.9rem; }
+    .manage-post-meta { font-size: 0.75rem; color: var(--muted); margin-top: 2px; text-transform: capitalize; }
+    .manage-post-actions { display: flex; gap: 8px; flex-shrink: 0; }
+    .btn-manage-edit, .btn-manage-delete {
+      padding: 6px 14px;
+      border-radius: var(--radius);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--white);
+    }
+    .btn-manage-edit { color: var(--purple-mid); }
+    .btn-manage-delete { color: var(--red); }
+    .manage-posts-empty, .manage-posts-error { font-size: 0.85rem; color: var(--muted); padding: 8px 0; }
+    .manage-posts-error { color: var(--red); }
 
     /* ── Layout ── */
     .layout {
@@ -362,7 +385,19 @@
   <div class="topbar-logo">Percent<span>Wins</span> <span style="color:rgba(255,255,255,0.3); font-weight:300; margin-left:8px;">Post Generator</span></div>
   <div class="topbar-right">
     <div class="topbar-note">Internal tool — not public</div>
+    <button class="btn-settings" onclick="openManagePosts()">📋 Manage Posts</button>
     <button class="btn-settings" onclick="openSettings()">⚙ Settings</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="manage-modal">
+  <div class="modal modal-wide">
+    <h2>Manage Posts</h2>
+    <p class="modal-hint">Published posts from the Sheet. Click Edit to load a post into the form on the left, or Delete to remove it.</p>
+    <div class="manage-posts-list" id="manage-posts-list"></div>
+    <div class="modal-actions">
+      <button class="btn-modal-cancel" onclick="closeManagePosts()">Close</button>
+    </div>
   </div>
 </div>
 
@@ -534,6 +569,49 @@
     var key = document.getElementById('settings-publish-key').value.trim();
     localStorage.setItem(PUBLISH_KEY_STORAGE, key);
     document.getElementById('settings-saved-note').style.display = 'block';
+  }
+
+  // ── Manage Posts ────────────────────────────────────────
+  function openManagePosts() {
+    document.getElementById('manage-modal').classList.add('open');
+    loadManagePosts();
+  }
+
+  function closeManagePosts() {
+    document.getElementById('manage-modal').classList.remove('open');
+  }
+
+  async function loadManagePosts() {
+    var list = document.getElementById('manage-posts-list');
+    list.innerHTML = '<p class="manage-posts-empty">Loading…</p>';
+    try {
+      var res = await fetch('/api/posts');
+      if (!res.ok) throw new Error('failed to load posts');
+      var data = await res.json();
+
+      if (!data.posts || data.posts.length === 0) {
+        list.innerHTML = '<p class="manage-posts-empty">No posts yet.</p>';
+        return;
+      }
+
+      list.innerHTML = '';
+      data.posts.forEach(function(post) {
+        var item = document.createElement('div');
+        item.className = 'manage-post-item';
+        item.innerHTML =
+          '<div>' +
+            '<div class="manage-post-title">' + esc(post.headline || post.id) + '</div>' +
+            '<div class="manage-post-meta">' + esc(post.type) + ' — ' + esc(post.date) + '</div>' +
+          '</div>' +
+          '<div class="manage-post-actions">' +
+            '<button class="btn-manage-edit" onclick="editPost(\'' + esc(post.id) + '\')">Edit</button>' +
+            '<button class="btn-manage-delete" onclick="deletePost(\'' + esc(post.id) + '\')">Delete</button>' +
+          '</div>';
+        list.appendChild(item);
+      });
+    } catch (err) {
+      list.innerHTML = '<p class="manage-posts-error">Couldn\'t load posts — check your connection and try again.</p>';
+    }
   }
 
   // ── State ──────────────────────────────────────────────
