@@ -1,4 +1,4 @@
-import { getValues, appendRows } from './_lib/sheets.js';
+import { getValues, appendRows, updateValues, clearValues } from './_lib/sheets.js';
 import { checkPublishKey } from './_lib/auth.js';
 import {
   makePostId, makeExcerpt, colLetter,
@@ -114,6 +114,64 @@ async function handleCreate(req, res, env) {
   res.status(200).json({ id });
 }
 
+async function rewriteTab(env, tabName, columns, previousRowCount, newRows) {
+  const lastCol = colLetter(columns.length);
+  if (newRows.length > 0) {
+    await updateValues(env, `${tabName}!A2:${lastCol}${newRows.length + 1}`, newRows);
+  }
+  if (newRows.length < previousRowCount) {
+    await clearValues(env, `${tabName}!A${newRows.length + 2}:${lastCol}${previousRowCount + 1}`);
+  }
+}
+
+async function replaceChildRows(env, range, tabName, columns, postId, newItems, rowToObj, toRow, decorate) {
+  const rows = await getValues(env, range);
+  const dataRows = rows.slice(1);
+  const kept = dataRows.map(rowToObj).filter(item => item.postId !== postId);
+  const added = newItems.map(decorate);
+  const allRows = [...kept, ...added].map(toRow);
+  await rewriteTab(env, tabName, columns, dataRows.length, allRows);
+}
+
+async function handleUpdate(req, res, env) {
+  const body = req.body;
+  const id = body.id;
+
+  const postRows = await getValues(env, POSTS_RANGE);
+  const dataRows = postRows.slice(1);
+  const idx = dataRows.findIndex(r => r[0] === id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'not found' });
+    return;
+  }
+
+  const updatedRow = postToRow({
+    ...rowToPost(dataRows[idx]),
+    type: body.type,
+    date: body.date,
+    headline: body.headline,
+    marketContext: body.marketContext,
+    closingNote: body.closingNote,
+    updatedAt: new Date().toISOString()
+  });
+  const sheetRow = idx + 2; // header is row 1, data starts at row 2
+  await updateValues(env, `Posts!A${sheetRow}:${colLetter(POSTS_COLUMNS.length)}${sheetRow}`, [updatedRow]);
+
+  await replaceChildRows(
+    env, SETUPS_RANGE, 'Setups', SETUPS_COLUMNS, id,
+    body.setups || [], rowToSetup, setupToRow,
+    (s, i) => ({ ...s, id: `${id}-setup-${i + 1}`, postId: id, postDate: body.date })
+  );
+
+  await replaceChildRows(
+    env, CLOSED_TRADES_RANGE, 'ClosedTrades', CLOSED_TRADES_COLUMNS, id,
+    body.closedTrades || [], rowToClosedTrade, closedTradeToRow,
+    (c, i) => ({ ...c, id: `${id}-closed-${i + 1}`, postId: id, postDate: body.date })
+  );
+
+  res.status(200).json({ id });
+}
+
 export default async function handler(req, res) {
   const env = process.env;
 
@@ -125,7 +183,7 @@ export default async function handler(req, res) {
       return await handleList(req, res, env);
     }
 
-    if (req.method === 'POST') {
+    if (req.method === 'POST' || req.method === 'PUT') {
       if (!checkPublishKey(req)) {
         res.status(401).json({ error: 'unauthorized' });
         return;
@@ -134,7 +192,8 @@ export default async function handler(req, res) {
         res.status(503).json({ error: 'not configured' });
         return;
       }
-      return await handleCreate(req, res, env);
+      if (req.method === 'POST') return await handleCreate(req, res, env);
+      return await handleUpdate(req, res, env);
     }
 
     res.status(405).json({ error: 'method not allowed' });
