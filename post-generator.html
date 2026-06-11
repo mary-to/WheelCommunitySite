@@ -250,6 +250,34 @@
       margin-top: 8px;
     }
     .btn-generate:hover { background: #E8A840; }
+    .btn-publish {
+      width: 100%;
+      padding: 14px;
+      background: var(--purple);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.03em;
+      transition: background 0.2s;
+      margin-top: 10px;
+    }
+    .btn-publish:hover { background: var(--purple-mid); }
+    .btn-publish:disabled { opacity: 0.6; cursor: not-allowed; }
+    .publish-status {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius);
+      font-size: 0.85rem;
+      line-height: 1.5;
+      display: none;
+    }
+    .publish-status.success { display: block; background: #E6F7F1; color: #1E6B4A; border: 1px solid #b7ead8; }
+    .publish-status.error { display: block; background: #FFF0F0; color: #A53B3B; border: 1px solid #F5C0C0; }
+    .publish-status a { color: inherit; font-weight: 700; text-decoration: underline; }
 
     /* ── Output Panel ── */
     .output-header {
@@ -458,6 +486,9 @@
     </div>
 
     <button class="btn-generate" onclick="generatePost()">⚡ Generate Post HTML</button>
+
+    <button class="btn-publish" id="btn-publish" onclick="publishPost()">📤 Publish Post</button>
+    <div class="publish-status" id="publish-status"></div>
   </div>
 
   <!-- ══ RIGHT PANEL — Output ═══════════════════════════ -->
@@ -514,6 +545,7 @@
   var tueTradeCount = 0;
   var closedCount = 0;
   var generatedHTML = '';
+  var editingPostId = null;
 
   // Set today's date
   var today = new Date();
@@ -1247,6 +1279,60 @@
       setups: setups,
       closedTrades: closedTrades
     };
+  }
+
+  // ── Publish / Update ────────────────────────────────────
+  function setPublishStatus(type, html) {
+    var el = document.getElementById('publish-status');
+    el.className = 'publish-status' + (type ? ' ' + type : '');
+    el.innerHTML = html;
+  }
+
+  async function publishPost() {
+    var payload = buildPostPayload();
+    var publishKey = getPublishKey();
+    var isUpdate = Boolean(editingPostId);
+
+    var btn = document.getElementById('btn-publish');
+    btn.disabled = true;
+    setPublishStatus('', '');
+
+    try {
+      var res = await fetch('/api/posts', {
+        method: isUpdate ? 'PUT' : 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Publish-Key': publishKey
+        },
+        body: JSON.stringify(isUpdate ? Object.assign({ id: editingPostId }, payload) : payload)
+      });
+
+      if (res.status === 401) {
+        setPublishStatus('error', 'Publish key incorrect or missing — check Settings.');
+        return;
+      }
+
+      if (res.status === 409) {
+        setPublishStatus('error', 'A post for this date/type already exists — edit it from Manage Posts instead.');
+        return;
+      }
+
+      if (!res.ok) {
+        setPublishStatus('error', "Couldn't publish — check your connection and try again.");
+        return;
+      }
+
+      var data = await res.json();
+      var id = data.id || editingPostId;
+      setPublishStatus('success', (isUpdate ? 'Post updated.' : 'Post published.') +
+        ' <a href="post.html?id=' + encodeURIComponent(id) + '" target="_blank">View post →</a>');
+      editingPostId = id;
+      btn.textContent = '📤 Update Post';
+    } catch (err) {
+      setPublishStatus('error', "Couldn't publish — check your connection and try again.");
+    } finally {
+      btn.disabled = false;
+    }
   }
 
   function getFileName() {
