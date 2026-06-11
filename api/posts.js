@@ -1,8 +1,9 @@
-import { getValues } from './_lib/sheets.js';
+import { getValues, appendRows } from './_lib/sheets.js';
+import { checkPublishKey } from './_lib/auth.js';
 import {
-  makeExcerpt, colLetter,
+  makePostId, makeExcerpt, colLetter,
   POSTS_COLUMNS, SETUPS_COLUMNS, CLOSED_TRADES_COLUMNS,
-  rowToPost, rowToSetup, rowToClosedTrade
+  postToRow, rowToPost, setupToRow, rowToSetup, closedTradeToRow, rowToClosedTrade
 } from './_lib/posts.js';
 
 export const POSTS_RANGE = `Posts!A:${colLetter(POSTS_COLUMNS.length)}`;
@@ -67,6 +68,52 @@ async function handleGetOne(req, res, env) {
   res.status(200).json({ post, setups, closedTrades });
 }
 
+async function handleCreate(req, res, env) {
+  const body = req.body;
+  const id = makePostId(body.date, body.type);
+
+  const postRows = await getValues(env, POSTS_RANGE);
+  const exists = postRows.slice(1).map(rowToPost).some(p => p.id === id);
+  if (exists) {
+    res.status(409).json({ error: 'post already exists' });
+    return;
+  }
+
+  const now = new Date().toISOString();
+  await appendRows(env, POSTS_RANGE, [postToRow({
+    id,
+    type: body.type,
+    date: body.date,
+    headline: body.headline,
+    marketContext: body.marketContext,
+    closingNote: body.closingNote,
+    createdAt: now,
+    updatedAt: now
+  })]);
+
+  const setups = (body.setups || []).map((s, i) => ({
+    ...s,
+    id: `${id}-setup-${i + 1}`,
+    postId: id,
+    postDate: body.date
+  }));
+  if (setups.length) {
+    await appendRows(env, SETUPS_RANGE, setups.map(setupToRow));
+  }
+
+  const closedTrades = (body.closedTrades || []).map((c, i) => ({
+    ...c,
+    id: `${id}-closed-${i + 1}`,
+    postId: id,
+    postDate: body.date
+  }));
+  if (closedTrades.length) {
+    await appendRows(env, CLOSED_TRADES_RANGE, closedTrades.map(closedTradeToRow));
+  }
+
+  res.status(200).json({ id });
+}
+
 export default async function handler(req, res) {
   const env = process.env;
 
@@ -76,6 +123,18 @@ export default async function handler(req, res) {
         return await handleGetOne(req, res, env);
       }
       return await handleList(req, res, env);
+    }
+
+    if (req.method === 'POST') {
+      if (!checkPublishKey(req)) {
+        res.status(401).json({ error: 'unauthorized' });
+        return;
+      }
+      if (!hasGoogleEnv(env)) {
+        res.status(503).json({ error: 'not configured' });
+        return;
+      }
+      return await handleCreate(req, res, env);
     }
 
     res.status(405).json({ error: 'method not allowed' });
