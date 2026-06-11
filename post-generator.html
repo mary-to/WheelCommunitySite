@@ -1062,6 +1062,193 @@
     var d = new Date(dateStr + 'T12:00:00');
     return d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
   }
+  // ── Payload Builders (for POST/PUT /api/posts) ─────────
+  function buildWatchlistSetups() {
+    var rows = document.querySelectorAll('#tickers-container .ticker-row');
+    var setups = [];
+    rows.forEach(function(row) {
+      var ticker = row.querySelector('.t-ticker').value.trim().toUpperCase();
+      if (!ticker) return;
+      setups.push({
+        kind: 'watchlist',
+        ticker: ticker,
+        price: row.querySelector('.t-price').value.trim(),
+        optionType: '',
+        strike: row.querySelector('.t-strike').value.trim(),
+        strike2: '',
+        expiration: row.querySelector('.t-exp').value.trim(),
+        contracts: '',
+        premium: row.querySelector('.t-prem').value.trim(),
+        premiumPct: row.querySelector('.t-pct').value.trim(),
+        ivRank: row.querySelector('.t-iv').value.trim(),
+        currentValue: '',
+        action: '',
+        isPick: row.querySelector('.t-pick').checked,
+        note: row.querySelector('.t-why').value.trim()
+      });
+    });
+    return setups;
+  }
+
+  function buildTuesdaySetups() {
+    var rows = document.querySelectorAll('#tuesday-container .ticker-row');
+    var setups = [];
+    rows.forEach(function(row) {
+      var ticker = row.querySelector('.u-ticker').value.trim().toUpperCase();
+      if (!ticker) return;
+      setups.push({
+        kind: 'tuesday-setup',
+        ticker: ticker,
+        price: row.querySelector('.u-price').value.trim(),
+        optionType: '',
+        strike: row.querySelector('.u-strike').value.trim(),
+        strike2: '',
+        expiration: row.querySelector('.u-exp').value.trim(),
+        contracts: '',
+        premium: '',
+        premiumPct: row.querySelector('.u-pct').value.trim(),
+        ivRank: row.querySelector('.u-iv').value.trim(),
+        currentValue: '',
+        action: '',
+        isPick: false,
+        note: row.querySelector('.u-why').value.trim()
+      });
+    });
+    return setups;
+  }
+
+  function buildTradesEnteredSetups(containerId) {
+    var rows = document.querySelectorAll('#' + containerId + ' .position-row');
+    var setups = [];
+    rows.forEach(function(row) {
+      var ticker = row.querySelector('.e-ticker').value.trim().toUpperCase();
+      if (!ticker) return;
+      var strike2El = row.querySelector('.e-strike2');
+      var expEl = row.querySelector('.e-exp');
+      var premEl = row.querySelector('.e-prem');
+      var pctEl = row.querySelector('.e-pct');
+      setups.push({
+        kind: 'entered',
+        ticker: ticker,
+        price: '',
+        optionType: row.querySelector('.e-type').value,
+        strike: row.querySelector('.e-strike').value.trim(),
+        strike2: strike2El ? strike2El.value.trim() : '',
+        expiration: expEl ? expEl.value.trim() : '',
+        contracts: row.querySelector('.e-contracts').value.trim() || '1',
+        premium: premEl ? premEl.value.trim() : '',
+        premiumPct: pctEl ? pctEl.value.trim() : '',
+        ivRank: '',
+        currentValue: '',
+        action: '',
+        isPick: false,
+        note: row.querySelector('.e-note').value.trim()
+      });
+    });
+    return setups;
+  }
+
+  function buildOpenPositionSetups() {
+    var rows = document.querySelectorAll('#positions-container .position-row');
+    var setups = [];
+    rows.forEach(function(row) {
+      var ticker = row.querySelector('.p-ticker').value.trim().toUpperCase();
+      if (!ticker) return;
+      setups.push({
+        kind: 'open-position',
+        ticker: ticker,
+        price: '',
+        optionType: row.querySelector('.p-type').value,
+        strike: row.querySelector('.p-strike').value.trim(),
+        strike2: '',
+        expiration: row.querySelector('.p-exp').value.trim(),
+        contracts: '',
+        premium: row.querySelector('.p-prem').value.trim(),
+        premiumPct: '',
+        ivRank: '',
+        currentValue: row.querySelector('.p-curr').value.trim(),
+        action: row.querySelector('.p-action').value,
+        isPick: false,
+        note: row.querySelector('.p-note').value.trim()
+      });
+    });
+    return setups;
+  }
+
+  function buildClosedTradesPayload() {
+    var rows = document.querySelectorAll('#closed-container .position-row');
+    var trades = [];
+    rows.forEach(function(row) {
+      var ticker = row.querySelector('.c-ticker').value.trim().toUpperCase();
+      if (!ticker) return;
+      var type = row.querySelector('.c-type').value;
+      var size = row.querySelector('.c-size').value.trim() || '1';
+      var strike = row.querySelector('.c-strike').value.trim();
+      var collected = row.querySelector('.c-collected').value.trim();
+      var closedAtEl = row.querySelector('.c-closedat');
+      var closedAt = closedAtEl ? closedAtEl.value.trim() : '';
+
+      var pnl = '';
+      var outcome = '';
+
+      if (type === 'Got Shares') {
+        var bought = parseFloat(strike);
+        var sold = parseFloat(collected);
+        var sizeNum = parseFloat(size);
+        if (!isNaN(bought) && !isNaN(sold) && sizeNum > 0) {
+          var pnlVal = (sold - bought) * sizeNum;
+          pnl = pnlVal.toFixed(2);
+          outcome = pnlVal > 0 ? 'win' : (pnlVal < 0 ? 'loss' : '');
+        }
+      } else {
+        var collectedNum = parseFloat(collected);
+        var closedAtNum = closedAt !== '' ? parseFloat(closedAt) : NaN;
+        var sizeNum2 = parseFloat(size);
+        if (!isNaN(collectedNum) && !isNaN(closedAtNum) && sizeNum2 > 0) {
+          var pnlVal2 = (collectedNum - closedAtNum) * sizeNum2 * 100;
+          pnl = pnlVal2.toFixed(2);
+          outcome = pnlVal2 > 0 ? 'win' : (pnlVal2 < 0 ? 'loss' : '');
+        }
+      }
+
+      trades.push({
+        ticker: ticker,
+        optionType: type,
+        contracts: size,
+        strike: strike,
+        premiumCollected: collected,
+        closedPrice: closedAt,
+        pnl: pnl,
+        outcome: outcome
+      });
+    });
+    return trades;
+  }
+
+  function buildPostPayload() {
+    var setups = [];
+    var closedTrades = [];
+
+    if (currentType === 'monday') {
+      setups = buildWatchlistSetups().concat(buildTradesEnteredSetups('mon-trades-container'));
+    } else if (currentType === 'tuesday') {
+      setups = buildTuesdaySetups().concat(buildTradesEnteredSetups('tue-trades-container'));
+    } else if (currentType === 'friday') {
+      setups = buildOpenPositionSetups();
+      closedTrades = buildClosedTradesPayload();
+    }
+
+    return {
+      type: currentType,
+      date: document.getElementById('post-date').value,
+      headline: document.getElementById('post-headline').value.trim(),
+      marketContext: document.getElementById('market-context').value.trim(),
+      closingNote: document.getElementById('closing-note').value.trim(),
+      setups: setups,
+      closedTrades: closedTrades
+    };
+  }
+
   function getFileName() {
     var date = document.getElementById('post-date').value || 'undated';
     var types = { monday:'monday-watchlist', tuesday:'tuesday-setups', friday:'friday-update' };
