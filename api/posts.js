@@ -172,6 +172,26 @@ async function handleUpdate(req, res, env) {
   res.status(200).json({ id });
 }
 
+async function handleDelete(req, res, env) {
+  const id = req.query.id;
+
+  const postRows = await getValues(env, POSTS_RANGE);
+  const dataRows = postRows.slice(1);
+  const idx = dataRows.findIndex(r => r[0] === id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'not found' });
+    return;
+  }
+
+  const remaining = dataRows.filter((_, i) => i !== idx).map(rowToPost).map(postToRow);
+  await rewriteTab(env, 'Posts', POSTS_COLUMNS, dataRows.length, remaining);
+
+  await replaceChildRows(env, SETUPS_RANGE, 'Setups', SETUPS_COLUMNS, id, [], rowToSetup, setupToRow, x => x);
+  await replaceChildRows(env, CLOSED_TRADES_RANGE, 'ClosedTrades', CLOSED_TRADES_COLUMNS, id, [], rowToClosedTrade, closedTradeToRow, x => x);
+
+  res.status(200).json({ ok: true });
+}
+
 export default async function handler(req, res) {
   const env = process.env;
 
@@ -183,7 +203,7 @@ export default async function handler(req, res) {
       return await handleList(req, res, env);
     }
 
-    if (req.method === 'POST' || req.method === 'PUT') {
+    if (req.method === 'POST' || req.method === 'PUT' || req.method === 'DELETE') {
       if (!checkPublishKey(req)) {
         res.status(401).json({ error: 'unauthorized' });
         return;
@@ -193,7 +213,8 @@ export default async function handler(req, res) {
         return;
       }
       if (req.method === 'POST') return await handleCreate(req, res, env);
-      return await handleUpdate(req, res, env);
+      if (req.method === 'PUT') return await handleUpdate(req, res, env);
+      return await handleDelete(req, res, env);
     }
 
     res.status(405).json({ error: 'method not allowed' });
